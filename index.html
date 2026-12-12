@@ -27,6 +27,8 @@
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5762988152206655"
+         crossorigin="anonymous"></script>
     <style>
       :root {
         --bg-amoled: #000000;
@@ -570,7 +572,7 @@
         background: var(--bg-amoled);
       }
 
-      /* Sticky Top Header */
+      /* Sticky Top Header (Mobile <= 54px) */
       .app-header {
         position: sticky;
         top: 0;
@@ -2183,7 +2185,7 @@
         wallpapersLoaded: false,
         dbError: null,
         dynamicCategories: [],
-        favorites: {},
+        favorites: {}, // map of wallpaperId -> favorite record
         previewWallpaperId: null,
         downloading: false,
         unsubWallpapers: null,
@@ -2705,6 +2707,7 @@
             state.userProfile = profileData;
           }
         } catch {
+          // If DB write fails (e.g. offline), still populate UI cleanly from Firebase Auth
           state.userProfile = {
             uid: user.uid,
             name: fallbackName,
@@ -2819,7 +2822,9 @@
             state.dynamicCategories = dyn.map((c) => c.name);
             renderCategories();
           },
-          () => {}
+          () => {
+            // Silently keep base categories if /categories isn't readable yet
+          }
         );
 
         // 3. /favorites/{userUID} listener
@@ -2925,7 +2930,7 @@
         }
       }
 
-      // Build Wallpaper Card Element
+      // Build Wallpaper Card Element (XSS-safe DOM construction)
       function createWallpaperCard(wallpaper) {
         const card = document.createElement('article');
         card.className = 'wallpaper-card';
@@ -3274,7 +3279,7 @@
 
       function renderFavoritesGrid() {
         const items = getFavoriteWallpapers();
-        els.favoritesGridCount.textContent = `${items.length} saved`;
+        els.favoritesGridCount.textContent = `${items.length} ${items.length === 1 ? 'saved' : 'saved'}`;
         els.favoritesGrid.textContent = '';
 
         if (items.length === 0) {
@@ -3501,6 +3506,7 @@
 
           showToast('Wallpaper downloaded successfully', 'success');
         } catch (err) {
+          // Graceful Cross-Origin (CORS) fallback without blocking or failing silently
           const filename = buildDownloadFilename(wp, '');
           triggerAnchorDownload(wp.imageUrl, filename, true);
           showToast('Opened original image — long-press or Save Image if cross-origin restricted.', 'gold', 4500);
